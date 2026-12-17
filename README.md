@@ -21,7 +21,8 @@ Internal reference for Git and GitHub workflows used by the Macnaught Group Shop
 - [5. Reconnecting a Repository After an Organization Transfer](#5-reconnecting-a-repository-after-an-organization-transfer)
 - [6. Shopify Theme Git Workflow (Daily Operations)](#6-shopify-theme-git-workflow-daily-operations)
 - [7. Macnaught Group Git Branching & Environment Sync SOP](#7-macnaught-group-git-branching--environment-sync-sop)
-- [8. Troubleshooting Quick-Index](#8-troubleshooting-quick-index)
+- [8. Syncing Branches While Preserving Uncommitted Local Changes](#8-syncing-branches-while-preserving-uncommitted-local-changes)
+- [9. Troubleshooting Quick-Index](#9-troubleshooting-quick-index)
 
 ---
 
@@ -456,7 +457,88 @@ The most common cause of branches falling out of sync:
 - Never skip staging in either direction.
 - Never force-push shared branches (`staging`, `main`, or the other dev branch).
 
-## 8. Troubleshooting Quick-Index
+## 8. Syncing Branches While Preserving Uncommitted Local Changes
+
+Use this when you need to sync `main → staging → dev branch` (the backward flow in Section 7.2) but you have uncommitted work in progress on your dev branch that you don't want to lose or commit yet.
+
+**Branch flow:**
+
+```text
+main → staging → simarjeet-dev
+```
+
+### 8.1 Step 1 – Stash local changes
+
+```bash
+git checkout simarjeet-dev
+git status
+git stash push -u -m "My local development changes"
+```
+
+> `-u` includes newly created (untracked) files in the stash.
+
+### 8.2 Step 2 – Update main
+
+```bash
+git checkout main
+git pull origin main
+```
+
+### 8.3 Step 3 – Update staging
+
+```bash
+git checkout staging
+git pull origin staging
+git merge main
+git push origin staging
+```
+
+### 8.4 Step 4 – Update your dev branch
+
+```bash
+git checkout simarjeet-dev
+git pull origin simarjeet-dev
+git merge staging
+git push origin simarjeet-dev
+```
+
+### 8.5 Step 5 – Restore local changes
+
+```bash
+git stash list
+git stash apply
+git status
+```
+
+> Use `git stash apply` instead of `git stash pop` to keep the stash as a backup until you've confirmed everything restored correctly.
+
+### 8.6 Step 6 – Remove the stash
+
+After verifying that your local changes have been restored correctly:
+
+```bash
+git stash drop
+```
+
+### 8.7 Step 7 – Commit and push changes
+
+After reviewing and testing your local changes:
+
+```bash
+git add .
+git commit -m "Your commit message"
+git push origin simarjeet-dev
+```
+
+### 8.8 Important notes
+
+- Always check `git status` before synchronizing branches.
+- Use `git stash push -u` to preserve both modified and untracked files.
+- Resolve merge conflicts before proceeding to the next step.
+- Verify your restored changes before dropping the stash.
+- Anshika follows the same steps, substituting `anshika-dev` for `simarjeet-dev`.
+
+## 9. Troubleshooting Quick-Index
 
 | Symptom / situation | Go to |
 |---|---|
@@ -466,6 +548,7 @@ The most common cause of branches falling out of sync:
 | "Your local changes would be overwritten by merge" | [Section 6, Scenario 1](#6-shopify-theme-git-workflow-daily-operations) |
 | Need to keep uncommitted local edits before pulling | [Section 6, Scenario 2](#6-shopify-theme-git-workflow-daily-operations) / [Section 2.7](#27-temporary-commits-stash) |
 | `main` is ahead of staging / dev branches | [Section 7.2](#7-macnaught-group-git-branching--environment-sync-sop) (Backward Flow) |
+| Need to sync main → staging → dev but have uncommitted local work | [Section 8](#8-syncing-branches-while-preserving-uncommitted-local-changes) |
 | Ready to ship a feature from a dev branch to production | [Section 7.3](#7-macnaught-group-git-branching--environment-sync-sop) (Forward Flow) |
 | Client edited the live theme directly in Shopify Admin | [Section 7.4](#7-macnaught-group-git-branching--environment-sync-sop) |
 | Forgot exact syntax for a core Git command | [Section 2](#2-git-basics--command-cheat-sheet) |
